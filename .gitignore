@@ -29,6 +29,7 @@ logs/
 *.tfstate
 *.tfstate.*
 *.tfvars
+terraform-tfvars
 !terraform.tfvars.example
 crash.log
 

@@ -47,9 +47,9 @@ variable "glue_number_of_workers" {
 }
 
 variable "crawler_schedule" {
-  description = "Cron schedule for the Glue Crawler (UTC)"
+  description = "Optional cron schedule for the Glue Crawler (UTC). Null = on-demand to avoid hourly charges."
   type        = string
-  default     = "cron(0 * * * ? *)"
+  default     = null
 }
 
 variable "enable_msk_serverless" {
