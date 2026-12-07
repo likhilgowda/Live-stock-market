@@ -1,5 +1,6 @@
 # Lightweight dependencies for Streamlit Community Cloud (avoids installing PySpark)
 streamlit>=1.39.0
+plotly>=5.24.0
 altair>=4.2.2
 pandas>=2.2.0
 pyarrow>=17.0.0

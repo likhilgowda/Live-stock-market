@@ -11,6 +11,7 @@ pyspark>=3.5.0
 
 # Dashboard (Free Local Alternative to QuickSight)
 streamlit>=1.39.0
+plotly>=5.24.0
 altair>=4.2.2
 
 # Testing
