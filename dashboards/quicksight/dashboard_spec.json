@@ -1,0 +1,269 @@
+{
+  "SchemaVersion": "1.0",
+  "Name": "Stock Market Real-Time Analytics Dashboard",
+  "Description": "Amazon QuickSight specification backed by Athena table stock_market_db.processed_stocks",
+  "DataSource": {
+    "Type": "ATHENA",
+    "Name": "stock_market_athena",
+    "AthenaParameters": {
+      "WorkGroup": "stock_market_workgroup"
+    }
+  },
+  "DataSet": {
+    "DataSetId": "stock-market-processed-dataset",
+    "Name": "processed_stocks",
+    "ImportMode": "DIRECT_QUERY",
+    "PhysicalTableMap": {
+      "processed_stocks_table": {
+        "RelationalTable": {
+          "DataSourceArn": "arn:aws:quicksight:<REGION>:<ACCOUNT_ID>:datasource/stock_market_athena",
+          "Catalog": "AwsDataCatalog",
+          "Schema": "stock_market_db",
+          "Name": "processed_stocks",
+          "InputColumns": [
+            { "Name": "symbol", "Type": "STRING" },
+            { "Name": "timestamp", "Type": "DATETIME" },
+            { "Name": "open", "Type": "DECIMAL" },
+            { "Name": "high", "Type": "DECIMAL" },
+            { "Name": "low", "Type": "DECIMAL" },
+            { "Name": "close", "Type": "DECIMAL" },
+            { "Name": "volume", "Type": "INTEGER" },
+            { "Name": "previous_close", "Type": "DECIMAL" },
+            { "Name": "price_change", "Type": "DECIMAL" },
+            { "Name": "price_change_pct", "Type": "DECIMAL" },
+            { "Name": "moving_avg_5min", "Type": "DECIMAL" },
+            { "Name": "moving_avg_1hour", "Type": "DECIMAL" },
+            { "Name": "volatility", "Type": "DECIMAL" },
+            { "Name": "is_spike", "Type": "BIT" },
+            { "Name": "date", "Type": "STRING" }
+          ]
+        }
+      }
+    },
+    "CalculatedColumns": [
+      {
+        "ColumnName": "hour_of_day",
+        "ColumnId": "calc-hour-of-day",
+        "Expression": "extract('HH', {timestamp})"
+      },
+      {
+        "ColumnName": "latest_close_flag",
+        "ColumnId": "calc-latest-close-flag",
+        "Expression": "ifelse({timestamp} = maxOver({timestamp}, [{symbol}], PRE_AGG), 1, 0)"
+      },
+      {
+        "ColumnName": "direction_label",
+        "ColumnId": "calc-direction-label",
+        "Expression": "ifelse({price_change_pct} > 0, 'Gainer', ifelse({price_change_pct} < 0, 'Loser', 'Flat'))"
+      },
+      {
+        "ColumnName": "volatility_pct",
+        "ColumnId": "calc-volatility-pct",
+        "Expression": "ifelse({close} > 0, ({volatility} / {close}) * 100, 0)"
+      },
+      {
+        "ColumnName": "ma_crossover_signal",
+        "ColumnId": "calc-ma-crossover-signal",
+        "Expression": "ifelse({close} > {moving_avg_1hour}, 'Above 1H MA', 'Below 1H MA')"
+      }
+    ]
+  },
+  "FilterGroups": [
+    {
+      "FilterGroupId": "fg-symbol",
+      "CrossDataset": "SINGLE_DATASET",
+      "Status": "ENABLED",
+      "Filters": [
+        {
+          "CategoryFilter": {
+            "FilterId": "filter-symbol",
+            "Column": {
+              "DataSetIdentifier": "processed_stocks",
+              "ColumnName": "symbol"
+            },
+            "Configuration": {
+              "FilterListConfiguration": {
+                "MatchOperator": "CONTAINS",
+                "SelectAllOptions": "FILTER_ALL_VALUES"
+              }
+            }
+          }
+        }
+      ],
+      "ScopeConfiguration": {
+        "SelectedSheets": {
+          "SheetVisualScopingConfigurations": [
+            {
+              "SheetId": "sheet-market-overview",
+              "Scope": "ALL_VISUALS"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "FilterGroupId": "fg-date",
+      "CrossDataset": "SINGLE_DATASET",
+      "Status": "ENABLED",
+      "Filters": [
+        {
+          "CategoryFilter": {
+            "FilterId": "filter-date",
+            "Column": {
+              "DataSetIdentifier": "processed_stocks",
+              "ColumnName": "date"
+            },
+            "Configuration": {
+              "FilterListConfiguration": {
+                "MatchOperator": "CONTAINS",
+                "SelectAllOptions": "FILTER_ALL_VALUES"
+              }
+            }
+          }
+        }
+      ],
+      "ScopeConfiguration": {
+        "SelectedSheets": {
+          "SheetVisualScopingConfigurations": [
+            {
+              "SheetId": "sheet-market-overview",
+              "Scope": "ALL_VISUALS"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "FilterGroupId": "fg-hour",
+      "CrossDataset": "SINGLE_DATASET",
+      "Status": "ENABLED",
+      "Filters": [
+        {
+          "NumericRangeFilter": {
+            "FilterId": "filter-hour",
+            "Column": {
+              "DataSetIdentifier": "processed_stocks",
+              "ColumnName": "hour_of_day"
+            },
+            "IncludeMinimum": true,
+            "IncludeMaximum": true,
+            "Configuration": {
+              "RangeMinimum": { "StaticValue": 0 },
+              "RangeMaximum": { "StaticValue": 23 }
+            }
+          }
+        }
+      ],
+      "ScopeConfiguration": {
+        "SelectedSheets": {
+          "SheetVisualScopingConfigurations": [
+            {
+              "SheetId": "sheet-market-overview",
+              "Scope": "ALL_VISUALS"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "Sheets": [
+    {
+      "SheetId": "sheet-market-overview",
+      "Name": "Real-Time Market Overview",
+      "ParameterControls": [
+        { "ControlId": "ctrl-symbol", "Title": "Symbol", "SourceFilterId": "filter-symbol" },
+        { "ControlId": "ctrl-date", "Title": "Date", "SourceFilterId": "filter-date" },
+        { "ControlId": "ctrl-hour", "Title": "Hour (UTC)", "SourceFilterId": "filter-hour" }
+      ],
+      "Visuals": [
+        {
+          "VisualId": "visual-1-live-price-kpi",
+          "Type": "KPIVisual",
+          "Title": "Live Price by Symbol",
+          "Configuration": {
+            "PrimaryValue": { "Column": "close", "Aggregation": "AVERAGE" },
+            "ComparisonValue": { "Column": "previous_close", "Aggregation": "AVERAGE" },
+            "SmallMultiples": { "Column": "symbol" },
+            "FilterCondition": "latest_close_flag = 1",
+            "ConditionalFormatting": {
+              "PositiveColor": "#16A34A",
+              "NegativeColor": "#DC2626"
+            }
+          }
+        },
+        {
+          "VisualId": "visual-2-price-trend-line",
+          "Type": "LineChartVisual",
+          "Title": "Price Trend Over Time",
+          "Configuration": {
+            "XAxis": { "Column": "timestamp", "TimeGranularity": "MINUTE" },
+            "Values": [
+              { "Column": "close", "Aggregation": "AVERAGE" },
+              { "Column": "moving_avg_5min", "Aggregation": "AVERAGE" },
+              { "Column": "moving_avg_1hour", "Aggregation": "AVERAGE" }
+            ],
+            "ColorBy": "symbol",
+            "Filters": ["filter-symbol", "filter-date", "filter-hour"]
+          }
+        },
+        {
+          "VisualId": "visual-3-gainers-vs-losers-bar",
+          "Type": "BarChartVisual",
+          "Title": "Top Gainers vs Losers",
+          "Configuration": {
+            "Orientation": "HORIZONTAL",
+            "Category": { "Column": "symbol" },
+            "Value": { "Column": "price_change_pct", "Aggregation": "AVERAGE" },
+            "Color": { "Column": "direction_label" },
+            "Sort": { "Field": "price_change_pct", "Direction": "DESC" },
+            "FilterCondition": "latest_close_flag = 1"
+          }
+        },
+        {
+          "VisualId": "visual-4-volume-by-symbol-bar",
+          "Type": "BarChartVisual",
+          "Title": "Volume by Symbol",
+          "Configuration": {
+            "Orientation": "VERTICAL",
+            "Category": { "Column": "symbol" },
+            "Value": { "Column": "volume", "Aggregation": "SUM" },
+            "Sort": { "Field": "volume", "Direction": "DESC" }
+          }
+        },
+        {
+          "VisualId": "visual-5-volatility-heatmap",
+          "Type": "HeatMapVisual",
+          "Title": "Volatility Heatmap",
+          "Configuration": {
+            "Rows": { "Column": "symbol" },
+            "Columns": { "Column": "hour_of_day" },
+            "ColorValue": { "Column": "volatility", "Aggregation": "MAX" },
+            "ColorPalette": ["#FEF9C3", "#F59E0B", "#B91C1C"]
+          }
+        },
+        {
+          "VisualId": "visual-6-price-change-table",
+          "Type": "TableVisual",
+          "Title": "Price Change Percent Table",
+          "Configuration": {
+            "Columns": [
+              "symbol",
+              "timestamp",
+              "open",
+              "high",
+              "low",
+              "close",
+              "previous_close",
+              "price_change",
+              "price_change_pct",
+              "volatility",
+              "is_spike",
+              "ma_crossover_signal"
+            ],
+            "Sort": { "Field": "price_change_pct", "Direction": "DESC" }
+          }
+        }
+      ]
+    }
+  ]
+}

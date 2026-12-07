@@ -1,0 +1,9 @@
+aws_region                  = "us-east-1"
+project_name                = "stock-market-pipeline"
+environment                 = "dev"
+raw_glacier_transition_days = 90
+glue_database_name          = "stock_market_db"
+glue_table_name             = "processed_stocks"
+glue_worker_type            = "G.1X"
+glue_number_of_workers      = 2
+enable_msk_serverless       = false

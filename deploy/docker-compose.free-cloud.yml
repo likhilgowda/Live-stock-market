@@ -1,0 +1,50 @@
+# =============================================================================
+# Always-On Free Cloud Worker Stack (<250 MB total RAM, fits 1 GB GCP e2-micro)
+# Connects to Aiven Free Kafka + Cloudflare R2 (or AWS S3) using .env and certs/
+# =============================================================================
+services:
+  producer:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: stock-producer
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    volumes:
+      - ../certs:/app/certs:ro
+    command: ["python", "-m", "src.producer.stock_producer"]
+    mem_limit: 200m
+
+  consumer:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: stock-consumer
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    volumes:
+      - ../certs:/app/certs:ro
+      - worker_checkpoints:/app/.checkpoints
+    command: ["python", "-m", "src.consumer.s3_consumer"]
+    mem_limit: 200m
+
+  etl:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: stock-etl
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    volumes:
+      - worker_checkpoints:/app/.checkpoints
+    command: ["python", "-m", "src.etl.free_tier_etl"]
+    mem_limit: 256m
+
+volumes:
+  worker_checkpoints:

@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+.env.local
+.streamlit/secrets.toml
+certs/
+*.pem
+*.cert
+*.key
+0.26.0
+
+# Checkpoints & Local Data Artifacts
+.checkpoints/
+data/
+logs/
+*.log
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+crash.log
+
+# Spark / Hadoop
+spark-warehouse/
+metastore_db/
+derby.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
